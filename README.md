@@ -70,11 +70,13 @@ python3 harness/toolcall-ab.py  --lengths 20000,180000,250000
 | [`serve/serve.sh`](serve/serve.sh) | the launcher, every flag commented with *why* |
 | [`serve/build-patched.sh`](serve/build-patched.sh) | image build provenance |
 | [`serve/attn-stages-1.patch`](serve/attn-stages-1.patch) | **the +66 % one-liner.** Bind-mount it; never bake it into the image |
+| [`serve/ensure-serving.sh`](serve/ensure-serving.sh) | idempotent config guard — stops a recovery path silently reverting your window and patch |
 | [`docs/01-flags-explained.md`](docs/01-flags-explained.md) | why each non-obvious flag exists — do not "clean these up" |
 | [`docs/02-measurement-traps.md`](docs/02-measurement-traps.md) | **six ways we measured this box wrong.** Read this first |
 | [`docs/03-bf16-kv-rdna4.md`](docs/03-bf16-kv-rdna4.md) | the LDS overflow, the one-line fix, and why bf16 KV still isn't worth it |
 | [`docs/04-dead-ends.md`](docs/04-dead-ends.md) | things that do not work, so you don't spend a week finding out |
 | [`docs/05-attn-stages-lds.md`](docs/05-attn-stages-lds.md) | **occupancy vs pipelining** — the +66 % long-context win, and why it isn't about KV precision |
+| [`docs/06-next-experiments.md`](docs/06-next-experiments.md) | what's still open, in run order, with what would count as an answer |
 | [`harness/`](harness/) | the measurement tools, including the ones that check *themselves* |
 
 ## The single highest-value line
