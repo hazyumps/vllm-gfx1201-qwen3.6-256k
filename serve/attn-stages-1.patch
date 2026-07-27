@@ -1,0 +1,47 @@
+Force the AITER unified-attention Triton kernel to a single pipeline stage on gfx1201.
+
+WHAT THIS BUYS: +66% decode throughput at 175k context (37.9 -> 63.1 t/s), and a decode curve
+that is nearly flat instead of falling off a cliff. Output is bit-identical -- num_stages changes
+*when* loads are issued, not *what* is computed. See docs/05-attn-stages-lds.md.
+
+WHY IT WORKS: the kernel's per-workgroup LDS (shared memory) footprint is
+
+    TILE_SIZE(64) * head_size(256) * bytes_per_KV_element * num_stages
+
+With fp8 KV at the stock 2 stages that is 32,768 B, so only 2 workgroups fit in RDNA4's 64 KiB
+LDS per CU. At 1 stage it is 16,384 B and 4 workgroups fit. Occupancy doubles; long-context
+decode -- which is memory-latency-bound, exactly what occupancy hides -- nearly doubles with it.
+
+APPLY: this file lives inside the *installed aiter package*, not in your repo. Do not edit the
+image. Bind-mount a patched copy over it read-only at run time (see serve/serve.sh), so the
+golden image stays byte-identical and the change is one flag to revert:
+
+  1. copy the pristine file out of the container:
+       podman cp <container>:/opt/venv/lib64/python3.12/site-packages/aiter/ops/triton/attention/unified_attention.py ./ua-orig.py
+  2. apply this patch to the copy
+  3. mount it back read-only:
+       -v $PWD/ua-stages1.py:/opt/venv/lib64/python3.12/site-packages/aiter/ops/triton/attention/unified_attention.py:ro
+
+VERIFY IT ACTUALLY APPLIED (a failed bind-mount is silent and looks like a null result):
+  podman exec <container> grep -c 'STAGES-1' <that same path>     # must print 2
+
+Path may differ by image; confirm with `python3 -c "import aiter.ops.triton.attention.unified_attention as m; print(m.__file__)"`.
+
+--- a/aiter/ops/triton/attention/unified_attention.py
++++ b/aiter/ops/triton/attention/unified_attention.py
+@@ -215,6 +215,15 @@
+         ), "TILE_SIZE needs to be divisible by block_size"
+         NUM_BLOCKS_GATHER_PER_TILE = TILE_SIZE // block_size
+
++    # --- STAGES-1: RDNA4 (gfx1201) occupancy fix -------------------------------------
++    # LDS per workgroup = TILE_SIZE(64) * head_size(256) * kv_bytes * attn_stages.
++    # fp8 KV @ 2 stages = 32768 B  -> 2 workgroups/CU on a 64 KiB LDS.
++    # fp8 KV @ 1 stage  = 16384 B  -> 4 workgroups/CU.
++    # Long-context decode is memory-latency-bound, which is what occupancy hides, so
++    # halving the footprint buys ~+66% at 175k. Numerically identical output.
++    attn_stages = 1
++    # --- end STAGES-1 -----------------------------------------------------------------
++
+     attn_config = {
+         "TILE_SIZE": TILE_SIZE,
+         "NUM_SEGMENTS_PER_SEQ": num_segments,
