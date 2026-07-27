@@ -18,7 +18,7 @@ Measured with a server-token-based instrument (`harness/tokclock.py`), 0 GPU fau
 | 7 817 | **66.8** | 66.6 | |
 | 58 517 | **65.9** | 53.7 | |
 | 117 017 | **63.5** | 42.4 | |
-| 175 517 | **63.1** | 37.9 | |
+| 175 517 | **59–63** | 37.9 | range across 2 boots; see doc 05 |
 | **243 767** | *not yet measured on this kernel* | 32.4 | cold TTFT 81 s; warm (prefix-cached) 4.4 s |
 
 The middle column needs a **one-line kernel patch** ([`serve/attn-stages-1.patch`](serve/attn-stages-1.patch),
@@ -115,8 +115,9 @@ uniform value.
 - The "bf16 is faster at long context" lead is **resolved, and it was not bf16.** That arm also
   changed `num_stages`; running the same change on the fp8 path isolated it and produced a far
   larger win than bf16 ever showed (doc 05). Sorted by shared-memory footprint instead of dtype,
-  the arms line up exactly. Caveat: **n = 1 boot** for that arm — the mechanism is confirmed across
-  three arms, the *magnitude* is not yet characterised boot-to-boot.
+  the arms line up exactly. Caveat: **n = 2 boots** for that arm — the mechanism is confirmed across
+  three arms; the magnitude at 175k spans 59–63 t/s between boots and is quoted as a range, not a
+  point estimate.
 
 Claims in this repo are stated at the confidence they were earned. Where something is a guess, it
 says so.

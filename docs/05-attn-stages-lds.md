@@ -84,13 +84,30 @@ can exceed the short-prompt rate at 175k. stages=1 gets you to within 11 % of th
 no configuration that gets you to 90 t/s on this hardware. The remaining headroom is in raising the
 ceiling itself (MTP acceptance rate, weight bandwidth), not in the attention kernel.
 
+## Boot-to-boot spread
+
+A second, independent boot of this arm (fresh container, gated the same way):
+
+| prompt tokens | boot 1 | boot 2 | spread | stock |
+|---|---|---|---|---|
+| 13 | 71.2 | 71.0 | −0.3 % | 71.9 |
+| 58 517 | 65.9 | 65.6 | −0.5 % | 53.7 |
+| 175 517 | 63.1 | **59.0** | **−6.5 %** | 37.9 |
+
+Short and mid rungs repeat to within half a percent. The 175k rung moves **6.5 %** between boots —
+so quote this arm as **59–63 t/s at 175k**, not a point estimate. Even the worse boot is **+56 %**
+over stock, which is far outside the spread, so the *effect* is not in question; only its exact
+size is.
+
+That long-context drift is consistent with this stack's known fp8 boot-to-boot variability
+(doc 03), not with anything the patch introduces.
+
 ## Confidence
 
-**n = 1 boot** for the stages=1 arm, two agreeing tokclock passes within it, plus a full correctness
-suite. The effect is enormous (+66 %) and mechanistically explained, so it is not noise — but the
-boot-to-boot spread on this arm has **not** been characterised. This repo's own standard is ≥4
-confirmations before calling a cause; the *mechanism* clears that bar across the three arms, the
-*magnitude* on a single boot does not.
+**n = 2 boots**, two agreeing tokclock passes within each, plus a full correctness suite on the
+first. The *mechanism* clears this repo's ≥4-confirmation bar across three arms with a clean
+monotonic story in LDS footprint. The *magnitude* is bounded by two boots, not settled — treat
+59–63 t/s as the honest range and expect your own hardware to differ.
 
 Apply it with [`serve/attn-stages-1.patch`](../serve/attn-stages-1.patch). And verify the mount
 took — a bind-mount that silently fails to apply gives you a perfect-looking null result.
