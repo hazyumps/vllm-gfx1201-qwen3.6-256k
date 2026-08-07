@@ -149,7 +149,7 @@ MIT — **for this repository**: the scripts, docs, patch and harness.
 
 **It does not cover the container image.** The published image is a derived container
 on kyuz0's base and carries the licences of its own contents (Fedora, ROCm/TheRock,
-PyTorch, vLLM, AITER). We re-host none of the base layers — Docker Hub serves them
-from kyuz0's repository. See [doc 07](docs/07-image.md).
+PyTorch, vLLM, AITER). ~31 GB of it is kyuz0's base, redistributed unmodified. See
+[doc 07](docs/07-image.md).
 
 No warranty — this is a hardware-specific recipe, not a product.
