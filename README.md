@@ -47,6 +47,17 @@ attention block that packs the same bytes more efficiently.
 
 ## Quick start
 
+Pull the image these numbers were measured on (`linux/amd64`, ~9.6 GB download /
+~32 GB on disk, no weights):
+
+```bash
+podman pull docker.io/hazyumps/vllm-gfx1201-qwen3.6-256k:v6
+```
+
+You need it. The image is a hand-committed chain whose build inputs no longer exist,
+so it cannot be rebuilt from this repo or anywhere else — [doc 07](docs/07-image.md)
+is honest about exactly what that means and what's inside.
+
 ```bash
 MODEL_DIR=/path/to/qwen3.6-27b-fp8 RESTART=always bash serve/serve.sh
 ```
@@ -68,7 +79,6 @@ python3 harness/toolcall-ab.py  --lengths 20000,180000,250000
 | path | what |
 |---|---|
 | [`serve/serve.sh`](serve/serve.sh) | the launcher, every flag commented with *why* |
-| [`serve/build-patched.sh`](serve/build-patched.sh) | image build provenance |
 | [`serve/attn-stages-1.patch`](serve/attn-stages-1.patch) | **the +66 % one-liner.** Bind-mount it; never bake it into the image |
 | [`serve/ensure-serving.sh`](serve/ensure-serving.sh) | idempotent config guard — stops a recovery path silently reverting your window and patch |
 | [`docs/01-flags-explained.md`](docs/01-flags-explained.md) | why each non-obvious flag exists — do not "clean these up" |
@@ -77,6 +87,7 @@ python3 harness/toolcall-ab.py  --lengths 20000,180000,250000
 | [`docs/04-dead-ends.md`](docs/04-dead-ends.md) | things that do not work, so you don't spend a week finding out |
 | [`docs/05-attn-stages-lds.md`](docs/05-attn-stages-lds.md) | **occupancy vs pipelining** — the +66 % long-context win, and why it isn't about KV precision |
 | [`docs/06-next-experiments.md`](docs/06-next-experiments.md) | what's still open, in run order, with what would count as an answer |
+| [`docs/07-image.md`](docs/07-image.md) | **the image** — how to get it, what's in it, and why it can't be rebuilt |
 | [`harness/`](harness/) | the measurement tools, including the ones that check *themselves* |
 
 ## The single highest-value line
@@ -124,6 +135,21 @@ uniform value.
 Claims in this repo are stated at the confidence they were earned. Where something is a guess, it
 says so.
 
+## Credits
+
+The base image is **[kyuz0/amd-r9700-vllm-toolboxes](https://github.com/kyuz0/amd-r9700-vllm-toolboxes)**
+(`docker.io/kyuz0/vllm-therock-gfx1201`) — ~31 GB of the ~32 GB we serve from, and the
+reason this project started from a working ROCm/TheRock stack instead of from scratch.
+Our contribution on top is ~570 MB: a `vllm` / `torch` / `aiter` swap that makes the
+AITER path viable for this model on gfx1201. Engine: vLLM. Model: Qwen.
+
 ## Licence
 
-MIT. No warranty — this is a hardware-specific recipe, not a product.
+MIT — **for this repository**: the scripts, docs, patch and harness.
+
+**It does not cover the container image.** The published image is a derived container
+on kyuz0's base and carries the licences of its own contents (Fedora, ROCm/TheRock,
+PyTorch, vLLM, AITER). We re-host none of the base layers — Docker Hub serves them
+from kyuz0's repository. See [doc 07](docs/07-image.md).
+
+No warranty — this is a hardware-specific recipe, not a product.

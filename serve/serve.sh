@@ -13,7 +13,8 @@
 set -euo pipefail
 
 MODEL_DIR="${MODEL_DIR:?set MODEL_DIR to your local FP8 checkpoint directory}"
-IMG="${IMG:-localhost/vllm-gfx1201-aiter:v6}"
+# Published; see docs/07-image.md. It cannot be rebuilt from source -- pull it.
+IMG="${IMG:-docker.io/hazyumps/vllm-gfx1201-qwen3.6-256k:v6}"
 NAME="${NAME:-qwen27b-vllm}"
 PORT="${PORT:-8000}"
 
