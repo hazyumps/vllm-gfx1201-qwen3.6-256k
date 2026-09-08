@@ -1,14 +1,28 @@
-# Qwen3.6-27B-FP8 at 256k on dual RDNA4 (gfx1201) — a working recipe
+# [FULLY DEPRECATED] Qwen3.6-27B-FP8 at 256k on dual RDNA4
 
-Running a 27B model at a **262 144-token context** on two consumer-class AMD cards, at usable
-speed, with tool calling and long-range recall that actually work.
+> [!CAUTION]
+> **DO NOT USE THIS REPOSITORY OR ITS IMAGE FOR A DEPLOYMENT.**
+> Use StillDeadcode's actively developed
+> [vllm-radiance](https://codeberg.org/StillDeadcode/vllm-radiance) project for
+> AMD Radeon AI PRO R9700 (gfx1201), and pull its maintained
+> [`stilldeadcode/vllm-radiance`](https://hub.docker.com/r/stilldeadcode/vllm-radiance)
+> image. Radiance supports the Qwen3.6/Qwen3.8 model family and contains the
+> current RDNA4 fixes, tuned kernels, launch configuration, and rebuildable
+> source. Follow its README and Docker Hub documentation as the source of truth.
+
+This repository and its old `hazyumps/vllm-gfx1201-qwen3.6-256k:v6` image are
+unmaintained historical artifacts. The image was a hand-committed chain that
+could not be rebuilt; it should not be copied, mirrored, or used as a base.
+
+The material below records an earlier experiment running a 27B model at a
+**262 144-token context** on two consumer-class AMD cards.
 
 This repo is the output of a multi-day debugging campaign on **2× AMD Radeon AI PRO R9700**
 (Navi48 / **gfx1201** / RDNA4, 32 GB each). Everything here was captured from a *running* engine and
 verified with instruments that were themselves audited — see [Measurement traps](docs/02-measurement-traps.md),
 which is probably the most useful document in the repo even if you never touch AMD hardware.
 
-## What it gets you
+## Historical results
 
 Measured with a server-token-based instrument (`harness/tokclock.py`), 0 GPU faults, cold ≈ warm:
 
@@ -45,34 +59,19 @@ it one request may consume. Going 184320 → 262144 left the arena at 12.05 GiB 
 *bigger* in tokens (652 858 → 679 524), because the larger window pushed vLLM to a coarser 1600-token
 attention block that packs the same bytes more efficiently.
 
-## Quick start
+## Archived files — do not use as a recipe
 
-Pull the image these numbers were measured on (`linux/amd64`, ~9.6 GB download /
-~32 GB on disk, no weights):
+These numbers were measured on the now-deprecated
+`hazyumps/vllm-gfx1201-qwen3.6-256k:v6` image (`linux/amd64`, ~9.6 GB download /
+~32 GB on disk, no weights). That image is not a supported distribution path.
 
-```bash
-podman pull docker.io/hazyumps/vllm-gfx1201-qwen3.6-256k:v6
-```
+It is a hand-committed chain whose build inputs no longer exist, so it cannot
+be rebuilt from this repo or anywhere else. [Doc 07](docs/07-image.md) is kept
+only to document what was inside. Use Radiance for a reproducible deployment.
 
-You need it. The image is a hand-committed chain whose build inputs no longer exist,
-so it cannot be rebuilt from this repo or anywhere else — [doc 07](docs/07-image.md)
-is honest about exactly what that means and what's inside.
-
-```bash
-MODEL_DIR=/path/to/qwen3.6-27b-fp8 RESTART=always bash serve/serve.sh
-```
-
-Every knob is an env var (`MAXLEN SEQS UTIL SPECTOK AITER KVDTYPE CGMODE MAXBT PP`).
-**Do not edit the launcher to change a value** — editing the launcher is how the original working
-config got lost in the first place.
-
-Then verify with the harness rather than trusting the boot log:
-
-```bash
-python3 harness/tokclock.py     --lengths 0,8000,60000,120000,250000
-python3 harness/needle-hard2.py --lengths 20000,120000,180000,250000
-python3 harness/toolcall-ab.py  --lengths 20000,180000,250000
-```
+The launchers and harness remain only to preserve the measurements and failure
+analysis below. For runnable instructions, go to StillDeadcode's Radiance
+repository linked at the top.
 
 ## Repo map
 
